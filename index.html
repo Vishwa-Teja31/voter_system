@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Voting System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            padding: 20px;
+            line-height: 1.6;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated background particles */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            animation: float 15s infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) translateX(50px); opacity: 0; }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .header h1 {
+            font-size: 36px;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(0, 255, 0, 0.8), 0 0 40px rgba(0, 255, 0, 0.4);
+            margin-bottom: 10px;
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { text-shadow: 0 0 20px rgba(0, 255, 0, 0.8), 0 0 40px rgba(0, 255, 0, 0.4); }
+            50% { text-shadow: 0 0 30px rgba(0, 255, 0, 1), 0 0 60px rgba(0, 255, 0, 0.6); }
+        }
+
+        .header .icon {
+            font-size: 64px;
+            margin-bottom: 10px;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        .sidebar {
+            flex: 0 0 250px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(0, 255, 0, 0.3);
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.2);
+        }
+
+        .stats-card {
+            background: rgba(0, 255, 0, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(0, 255, 0, 0.3);
+            text-align: center;
+        }
+
+        .stats-card h3 {
+            color: #00ff00;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .stats-number {
+            font-size: 32px;
+            color: #fff;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.8);
+        }
+
+        .candidate-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .candidate-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .terminal {
+            flex: 1;
+            background-color: rgba(0, 0, 0, 0.9);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 50px rgba(0, 255, 0, 0.3);
+            border: 2px solid rgba(0, 255, 0, 0.4);
+            backdrop-filter: blur(10px);
+            position: relative;
+        }
+
+        .terminal::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #00ff00, #00cc00, #00ff00);
+            border-radius: 15px;
+            z-index: -1;
+            opacity: 0.3;
+            filter: blur(10px);
+        }
+
+        .terminal-header {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(0, 255, 0, 0.3);
+        }
+
+        .terminal-button {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ff5f56;
+            box-shadow: 0 0 5px rgba(255, 95, 86, 0.5);
+        }
+
+        .terminal-button:nth-child(2) {
+            background: #ffbd2e;
+            box-shadow: 0 0 5px rgba(255, 189, 46, 0.5);
+        }
+
+        .terminal-button:nth-child(3) {
+            background: #27c93f;
+            box-shadow: 0 0 5px rgba(39, 201, 63, 0.5);
+        }
+
+        .output {
+            white-space: pre-wrap;
+            margin-bottom: 10px;
+            min-height: 400px;
+        }
+
+        .input-line {
+            display: flex;
+            align-items: center;
+            margin-top: 10px;
+            background: rgba(0, 255, 0, 0.05);
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+
+        .input-line input {
+            background-color: transparent;
+            border: none;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            outline: none;
+            flex: 1;
+            margin-left: 5px;
+            padding: 5px;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 20px;
+            background-color: #00ff00;
+            animation: blink 1s infinite;
+            margin-left: 2px;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        .success {
+            color: #00ff00;
+            animation: fadeIn 0.5s;
+        }
+
+        .error {
+            color: #ff5555;
+            animation: shake 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .divider {
+            color: #00ff00;
+            margin: 10px 0;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Voting animation */
+        .vote-animation {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 100px;
+            animation: voteSuccess 1s ease-out;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        @keyframes voteSuccess {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            .sidebar {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="particles" id="particles"></div>
+
+    <div class="header">
+        <div class="icon">🗳️</div>
+        <h1>ONLINE VOTING SYSTEM</h1>
+    </div>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="stats-card">
+                <h3>📊 TOTAL VOTERS</h3>
+                <div class="stats-number" id="totalVoters">0</div>
+            </div>
+            <div class="stats-card">
+                <h3>✅ VOTES CAST</h3>
+                <div class="stats-number" id="votesCast">0</div>
+            </div>
+            <div class="stats-card">
+                <h3>⏳ PENDING</h3>
+                <div class="stats-number" id="pendingVoters">0</div>
+            </div>
+
+            <h3 style="color: #fff; margin: 20px 0 10px 0; font-size: 14px;">👥 CANDIDATES</h3>
+            <div class="candidate-card">
+                <div class="candidate-avatar">👩</div>
+                <div>
+                    <div style="color: #fff;">Alice</div>
+                    <div style="font-size: 12px; color: #00ff00;" id="aliceVotes">0 votes</div>
+                </div>
+            </div>
+            <div class="candidate-card">
+                <div class="candidate-avatar">👨</div>
+                <div>
+                    <div style="color: #fff;">Bob</div>
+                    <div style="font-size: 12px; color: #00ff00;" id="bobVotes">0 votes</div>
+                </div>
+            </div>
+            <div class="candidate-card">
+                <div class="candidate-avatar">🧑</div>
+                <div>
+                    <div style="color: #fff;">Charlie</div>
+                    <div style="font-size: 12px; color: #00ff00;" id="charlieVotes">0 votes</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="terminal">
+            <div class="terminal-header">
+                <div class="terminal-button"></div>
+                <div class="terminal-button"></div>
+                <div class="terminal-button"></div>
+            </div>
+            <div id="output" class="output"></div>
+            <div class="input-line" id="inputLine">
+                <span id="prompt" style="color: #00ff00;"></span>
+                <input type="text" id="userInput" autocomplete="off" autofocus>
+                <span class="cursor"></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const output = document.getElementById('output');
+        const userInput = document.getElementById('userInput');
+        const prompt = document.getElementById('prompt');
+        const inputLine = document.getElementById('inputLine');
+
+        let currentState = 'menu';
+        let voterData = {};
+        let votes = { Alice: 0, Bob: 0, Charlie: 0 };
+        let registeredVoters = {};
+        let voterId = 1;
+
+        const candidates = ['Alice', 'Bob', 'Charlie'];
+
+        // Create particles
+        function createParticles() {
+            const particles = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.width = Math.random() * 5 + 2 + 'px';
+                particle.style.height = particle.style.width;
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 15 + 's';
+                particle.style.animationDuration = Math.random() * 10 + 10 + 's';
+                particles.appendChild(particle);
+            }
+        }
+
+        function updateStats() {
+            const totalVoters = Object.keys(registeredVoters).length;
+            const votesCast = Object.values(registeredVoters).filter(v => v.hasVoted).length;
+            const pending = totalVoters - votesCast;
+
+            document.getElementById('totalVoters').textContent = totalVoters;
+            document.getElementById('votesCast').textContent = votesCast;
+            document.getElementById('pendingVoters').textContent = pending;
+
+            document.getElementById('aliceVotes').textContent = votes.Alice + ' votes';
+            document.getElementById('bobVotes').textContent = votes.Bob + ' votes';
+            document.getElementById('charlieVotes').textContent = votes.Charlie + ' votes';
+        }
+
+        function showVoteAnimation() {
+            const animation = document.createElement('div');
+            animation.className = 'vote-animation';
+            animation.textContent = '✓';
+            document.body.appendChild(animation);
+            setTimeout(() => animation.remove(), 1000);
+        }
+
+        function print(text, className = '') {
+            const line = document.createElement('div');
+            line.textContent = text;
+            if (className) line.className = className;
+            output.appendChild(line);
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function showMenu() {
+            print('===== ONLINE VOTING SYSTEM =====');
+            print('1. Register Voter');
+            print('2. Cast Vote');
+            print('3. View Results (Admin)');
+            print('4. Exit');
+            prompt.textContent = 'Enter your choice: ';
+            currentState = 'menu';
+        }
+
+        function registerVoter() {
+            prompt.textContent = 'Enter voter name: ';
+            currentState = 'register_name';
+        }
+
+        function castVote() {
+            prompt.textContent = 'Enter your voter ID: ';
+            currentState = 'cast_vote_id';
+        }
+
+        function showCandidates() {
+            print('\n--- Candidates ---');
+            candidates.forEach((candidate, index) => {
+                print(`${index + 1}. ${candidate}`);
+            });
+            prompt.textContent = 'Enter candidate ID to vote for: ';
+            currentState = 'select_candidate';
+        }
+
+        function viewResults() {
+            prompt.textContent = 'Enter admin password: ';
+            currentState = 'admin_password';
+        }
+
+        function displayResults() {
+            print('\n===== VOTING RESULTS =====');
+            const totalVotes = votes.Alice + votes.Bob + votes.Charlie;
+            candidates.forEach(candidate => {
+                const count = votes[candidate];
+                const percentage = totalVotes > 0 ? ((count / totalVotes) * 100).toFixed(1) : 0;
+                print(`${candidate}: ${count} vote(s) (${percentage}%)`);
+            });
+            print('==========================\n');
+            showMenu();
+        }
+
+        // Handle input
+        userInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const input = userInput.value.trim();
+                
+                if (input) {
+                    print(prompt.textContent + input);
+                    userInput.value = '';
+
+                    switch(currentState) {
+                        case 'menu':
+                            handleMenu(input);
+                            break;
+                        case 'register_name':
+                            handleRegisterName(input);
+                            break;
+                        case 'cast_vote_id':
+                            handleCastVoteId(input);
+                            break;
+                        case 'select_candidate':
+                            handleSelectCandidate(input);
+                            break;
+                        case 'admin_password':
+                            handleAdminPassword(input);
+                            break;
+                    }
+                }
+                
+                // Refocus input
+                setTimeout(() => userInput.focus(), 10);
+            }
+        });
+
+        // Keep input focused
+        document.addEventListener('click', function() {
+            userInput.focus();
+        });
+
+        function handleMenu(choice) {
+            switch(choice) {
+                case '1':
+                    registerVoter();
+                    break;
+                case '2':
+                    castVote();
+                    break;
+                case '3':
+                    viewResults();
+                    break;
+                case '4':
+                    print('Thank you for using the voting system!', 'success');
+                    inputLine.classList.add('hidden');
+                    break;
+                default:
+                    print('Invalid choice. Please try again.', 'error');
+                    showMenu();
+            }
+        }
+
+        function handleRegisterName(name) {
+            if (name) {
+                registeredVoters[voterId] = { name: name, hasVoted: false };
+                print(`Voter registered successfully! Your voter ID is: ${voterId}`, 'success');
+                voterId++;
+                updateStats();
+            } else {
+                print('Invalid name. Registration failed.', 'error');
+            }
+            print('');
+            showMenu();
+        }
+
+        function handleCastVoteId(id) {
+            const voter = registeredVoters[id];
+            if (!voter) {
+                print('Invalid voter ID!', 'error');
+                print('');
+                showMenu();
+            } else if (voter.hasVoted) {
+                print('You have already voted!', 'error');
+                print('');
+                showMenu();
+            } else {
+                voterData.currentVoterId = id;
+                voterData.voterName = voter.name;
+                showCandidates();
+            }
+        }
+
+        function handleSelectCandidate(candidateId) {
+            const index = parseInt(candidateId) - 1;
+            if (index >= 0 && index < candidates.length) {
+                const candidate = candidates[index];
+                votes[candidate]++;
+                registeredVoters[voterData.currentVoterId].hasVoted = true;
+                showVoteAnimation();
+                print(`Thank you ${voterData.voterName}! Your vote has been recorded.`, 'success');
+                updateStats();
+            } else {
+                print('Invalid candidate ID!', 'error');
+            }
+            print('');
+            showMenu();
+        }
+
+        function handleAdminPassword(password) {
+            if (password === 'admin123') {
+                displayResults();
+            } else {
+                print('Incorrect password!', 'error');
+                print('');
+                showMenu();
+            }
+        }
+
+        // Initialize
+        window.addEventListener('load', function() {
+            createParticles();
+            showMenu();
+            updateStats();
+            userInput.focus();
+        });
+    </script>
+</body>
+</html>
